@@ -1,0 +1,123 @@
+{
+  // Konfiguration des SensorPanel-Hilfsdienstes (PC1). Kommentare sind erlaubt.
+  // Nach Änderungen: Hilfsdienst neu starten.
+  "Port": 8090,
+  "HwinfoBase": "http://127.0.0.1:8080",
+  "HwinfoIntervalMs": 1000,
+  "PanelDir": "panel",
+  "FilterFile": "tools\\panel.flt.json",
+  "FilterMaxValues": 150,          // mehr aktive Werte = Filter verloren -> wird neu gesetzt
+
+  "PingIntervalMs": 2000,
+  "PingTimeoutMs": 1000,
+  "PingMedianOf": 3,               // Median ueber die letzten n Messungen (Ausreisser/Einzelverlust glaetten), 1 = aus
+  // PLACEHOLDERS - adapt to the user's network. First target = LAN, second = WAN (the panel reads by position).
+  "Ping": [
+    { "Name": "gateway", "Address": "192.168.1.1" },
+    { "Name": "wan",     "Address": "1.1.1.1" }
+  ],
+
+  // Optional second PC: any HTTP endpoint returning the JSON shape used by renderPc2() in the panel. Empty Url = off.
+  "Pc2": { "Url": "", "IntervalMs": 2000, "TimeoutMs": 1500, "OfflineAfterMs": 6000 },
+
+  "SystemIntervalMs": 5000,
+  "Drives": [ "C:\\", "D:\\" ],
+
+  // FPS: Prozess im Vordergrund laut PresentMon. Desktop wird ausgeblendet.
+  "Fps": {
+    "Group": "^PresentMon \\[(?<proc>[^\\]]+)\\]$",
+    "Path": [ "Framerate Displayed (avg)" ],
+    // Ignorierliste: fps-ignore.txt (Hot-Reload, Pflege per tools\fps-ignore.ps1). "Ignore" gilt nur, wenn die Datei fehlt.
+    "IgnoreFile": "fps-ignore.txt",
+    "Ignore": [ "explorer.exe", "dwm.exe", "msedgewebview2.exe", "brave.exe", "claude.exe", "steamwebhelper.exe", "obs64.exe" ],
+    "Extra": {
+      "low1":  [ "Framerate Displayed (1% low)" ],
+      "low01": [ "Framerate Displayed (0.1% low)" ]
+    },
+    // Eigene Messung per PresentMon-Konsole (winget Intel.PresentMon.Console). Liefert value (1 s),
+    // avg/low1/low01 über WindowSec. Fällt PresentMon aus, kommen die HWiNFO-Werte (src = "hwinfo").
+    "PresentMon": {
+      "Enabled": true,
+      "Path": "%LOCALAPPDATA%\\Microsoft\\WinGet\\Links\\presentmon.exe",
+      "SessionName": "SensorPanel",
+      "Args": "--no_track_input --no_track_gpu",
+      "WindowSec": 60,
+      "CurrentMs": 1000,
+      "MinFrames": 200,
+      "Exclude": [ ]
+    }
+  },
+
+  // Panel-Fenster: randlos, unteres Drittel. Screen leer = erster Hochkant-Monitor (sonst z. B. "\\\\.\\DISPLAY7").
+  "Window": { "Enabled": true, "Width": 1080, "Height": 640, "Screen": "", "Anchor": "bottom" },
+
+  // Zuordnung Panel-Schlüssel -> HWiNFO (Gruppe als Regex, Pfad der Messwerte, englische Namen).
+  // "Children": true liefert die Unterwerte als Liste (Pins, Threads, Kerne).
+  "Map": {
+    "water_cold":    { "Group": "^Aqua Computer D5 Next$", "Path": [ "Water Temperature" ] },
+    "pump_rpm":      { "Group": "^Aqua Computer D5 Next$", "Path": [ "Pump" ] },
+    "water_warm":    { "Group": "^Aqua Computer Octo$",    "Path": [ "Temperature 3" ] },
+    "room":          { "Group": "^Aqua Computer Octo$",    "Path": [ "Temperature 4" ] },
+    "dt_water_air":  { "Group": "^Aqua Computer Octo$",    "Path": [ "Soft. Temperature 2" ] },
+    "flow":          { "Group": "^Aqua Computer Octo$",    "Path": [ "Flow" ] },
+    "fan_1":       { "Group": "^Aqua Computer Octo$",    "Path": [ "Fan 2" ] },
+    "fan_rad":     { "Group": "^Aqua Computer Octo$",    "Path": [ "Fan 3" ] },
+    "fan_2":       { "Group": "^Aqua Computer Octo$",    "Path": [ "Fan 4" ] },
+
+    "amp_pins_a":    { "Group": "^Aqua Computer AMPINEL$", "Path": [ "Connector Currents" ], "Children": true },
+    "amp_pins_w":    { "Group": "^Aqua Computer AMPINEL$", "Path": [ "Connector Power" ], "Children": true },
+    "amp_total_w":   { "Group": "^Aqua Computer AMPINEL$", "Path": [ "Total Power" ] },
+    "amp_in_t":      { "Group": "^Aqua Computer AMPINEL$", "Path": [ "Connector In Temperature" ] },
+    "amp_out_t":     { "Group": "^Aqua Computer AMPINEL$", "Path": [ "Connector Out Temperature" ] },
+    "amp_hotspot_t": { "Group": "^Aqua Computer AMPINEL$", "Path": [ "HotSpot Temperature" ] },
+    "amp_alarm":     { "Group": "^Aqua Computer AMPINEL$", "Path": [ "Alarm Level" ] },
+
+    "cpu_load":      { "Group": "^CPU \\[#0\\]: [^:]+$", "Path": [ "Total CPU Usage" ] },
+    "cpu_threads":   { "Group": "^CPU \\[#0\\]: [^:]+$", "Path": [ "Core Usage" ], "Children": true },
+    "cpu_clocks":    { "Group": "^CPU \\[#0\\]: [^:]+$", "Path": [ "Core Clocks" ], "Children": true },
+    "cpu_temp":      { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU (Tctl/Tdie)" ] },
+    "cpu_power":     { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU Package Power" ] },
+    "cpu_soc_v":     { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU VDDCR_SOC Voltage (SVI3 TFN)" ] },
+    "cpu_ccd1":      { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU CCD1 (Tdie)" ] },
+    "cpu_ccd2":      { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU CCD2 (Tdie)" ] },
+    "cpu_ppt_pct":   { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU PPT Limit" ] },
+    "cpu_tdc_pct":   { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU TDC Limit" ] },
+    "cpu_edc_pct":   { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "CPU EDC Limit" ] },
+    "cpu_htc":       { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "Thermal Throttling (HTC)" ] },
+    "dram_read":     { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "DRAM Read Bandwidth" ] },
+    "dram_write":    { "Group": "^CPU \\[#0\\]: .*: Enhanced$", "Path": [ "DRAM Write Bandwidth" ] },
+
+    "gpu_temp":      { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Temperature" ] },
+    "gpu_memj":      { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Memory Junction Temperature" ] },
+    "gpu_clock":     { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Clock" ] },
+    "gpu_power":     { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Power" ] },
+    "gpu_load":      { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Core Load" ] },
+    "gpu_video":     { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Video Engine Load" ] },
+    "gpu_mem_usage": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Memory Usage" ] },
+    "gpu_mem_alloc": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Memory Allocated" ] },
+    "gpu_mem_avail": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Memory Available" ] },
+    "gpu_hotspot":   { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Hot Spot Temperature" ] },
+    "gpu_mem_clock": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Memory Clock" ] },          // MHz, GDDR7 effektiv = x16
+    "gpu_tdp_pct":   { "Group": "^dGPU \\[#0\\]: ", "Path": [ "Total GPU Power [% of TDP]" ] },
+    "gpu_lim_power":   { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Performance Limiters", "Performance Limit - Power" ] },
+    "gpu_lim_thermal": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Performance Limiters", "Performance Limit - Thermal" ] },
+    "gpu_lim_relvolt": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Performance Limiters", "Performance Limit - Reliability Voltage" ] },
+    "gpu_lim_maxvolt": { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Performance Limiters", "Performance Limit - Max Operating Voltage" ] },
+    "gpu_lim_util":    { "Group": "^dGPU \\[#0\\]: ", "Path": [ "GPU Performance Limiters", "Performance Limit - Utilization" ] },
+
+    "ram_used":      { "Group": "^System: ", "Path": [ "Physical Memory Used" ] },
+    "ram_avail":     { "Group": "^System: ", "Path": [ "Physical Memory Available" ] },
+    "ram_load":      { "Group": "^System: ", "Path": [ "Physical Memory Load" ] },
+
+    "c_read":        { "Group": "^Drive: .*\\[C:\\]$", "Path": [ "Read Rate" ] },
+    "c_write":       { "Group": "^Drive: .*\\[C:\\]$", "Path": [ "Write Rate" ] },
+    "d_read":        { "Group": "^Drive: .*\\[D:\\]$", "Path": [ "Read Rate" ] },
+    "d_write":       { "Group": "^Drive: .*\\[D:\\]$", "Path": [ "Write Rate" ] },
+
+    // PLACEHOLDERS - replace YOUR-...-ADAPTER with the adapter names from tools/list-sensors.ps1
+    "net10_dl":      { "Group": "^Network: YOUR-10G-ADAPTER", "Path": [ "Current DL rate" ] },
+    "net10_ul":      { "Group": "^Network: YOUR-10G-ADAPTER", "Path": [ "Current UP rate" ] },
+    "net25_dl":      { "Group": "^Network: YOUR-2.5G-ADAPTER", "Path": [ "Current DL rate" ] },
+    "net25_ul":      { "Group": "^Network: YOUR-2.5G-ADAPTER", "Path": [ "Current UP rate" ] }
+  }
+}

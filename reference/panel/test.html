@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>SensorPanel PC1 – Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0D10;--card:#14171C;--line:#22262D;--track:#262A31;--fg:#E6E8EB;--mute:#8F98A3;--cyan:#4FC3D9;--cyan2:#8FD3E0;--orange:#F0A13C;--orange2:#F3C487}
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:640px;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;cursor:default;user-select:none}
+.mono{font-family:'JetBrains Mono',Consolas,monospace}
+.mute{color:var(--mute)}
+.root{width:1080px;height:640px;padding:14px;display:flex;flex-direction:column;gap:10px;position:relative}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.lbl{font-size:10px;letter-spacing:1.2px;color:var(--mute)}
+.ttl{font-size:11px;letter-spacing:1.4px;font-weight:600;color:var(--mute)}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+.bar{height:4px;background:var(--track);border-radius:2px;overflow:hidden}
+.bar>div{height:100%;width:100%;border-radius:2px;transform-origin:left center;transform:scaleX(0)}
+.big{font-size:30px;font-weight:700}
+.unit{font-size:15px;color:var(--mute)}
+.sm{font-size:11px;color:var(--mute)}
+.sm .mono{margin-left:4px}
+header{height:58px;flex:none;display:flex;align-items:center;gap:22px;padding:0 18px}
+.vsep{width:1px;height:30px;background:#2A2F37}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);gap:10px;transition:opacity .3s}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.pad{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.threads{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.threads div{height:12px;border-radius:2px;background-color:var(--track);transition:background-color .5s ease}
+.io{flex:1;min-height:0;padding:11px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;font-size:11px}
+.io .bar{height:3px;margin:4px 0}
+.iocol{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+.ionet{border-left:1px solid #262A31;padding-left:14px}
+.ion{font-weight:600;white-space:nowrap}
+.iov{font-size:13px;margin-top:3px;white-space:nowrap}
+.iou{font-size:10px}
+.loop{position:relative;width:670px;height:156px;margin-top:-6px}
+.node{position:absolute;top:20px;width:128px;height:80px;display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:10px;background:#1B1F25}
+.node .v{font-size:22px;font-weight:700}
+.node .v small{font-size:12px}
+.node .sm{white-space:nowrap}
+/* Sparklines */
+.node{overflow:hidden}
+.node>*:not(.spark){position:relative;z-index:1}
+.spark{display:block;overflow:visible}
+.spark .ln{fill:none;stroke-width:1.2;stroke-linejoin:round;stroke-linecap:round}
+.rowspark{margin-left:auto;align-self:center;flex:none}
+.rowspark .ln{stroke:var(--orange);opacity:.7}.rowspark .ar{fill:var(--orange);opacity:.12}
+/* ΔT-Leiste: kalt von links, warm von rechts, treffen sich bei ΔT 0 in der Mitte */
+.dtfield{position:absolute;left:26px;top:106px;width:617px;height:24px;border-radius:6px;background:#1B1F25}
+.dtfield svg{display:block}
+.dtfield .trk{fill:#262A31}
+.dtfield .mid{stroke:#4A515B;stroke-width:1;stroke-dasharray:2 3}
+.dtfield .fc{fill:var(--cyan);opacity:.35}.dtfield .fw{fill:var(--orange);opacity:.35}
+.dtfield .mc{fill:var(--cyan)}.dtfield .mw{fill:var(--orange);stroke:var(--orange2);stroke-width:0;transition:stroke-width .6s}
+.dtfield.lv1 .mw,.dtfield.lv2 .mw{stroke-width:2}
+.dtfield.lv2 .mw{animation:breathe 2s ease-in-out infinite}
+.dtfield.off .mc,.dtfield.off .mw{fill:#4A515B}.dtfield.off .fc,.dtfield.off .fw{opacity:0}
+/* Schwellwerte: Stufe 1 = Wert orange + Kachelrand, Stufe 2 = Kachelrand atmet */
+.lv1,.lv2{color:var(--orange) !important;transition:color .6s}
+.node{transition:box-shadow .6s}
+.node.lv1n{box-shadow:inset 0 0 0 1px rgba(240,161,60,.7)}
+.node.lv2n{animation:nodecrit 2s ease-in-out infinite}
+@keyframes nodecrit{0%,100%{box-shadow:inset 0 0 0 1px rgba(240,161,60,.3)}50%{box-shadow:inset 0 0 0 2px rgba(240,161,60,1)}}
+.pill.lv2{animation:breathe 2s ease-in-out infinite}
+.loop.lowflow .ring .flw{stroke:var(--orange)}
+/* Aktivitäts-LEDs (Laufwerke weiß, Netz cyan) */
+.led{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px;background:#262A31;transition:background-color .3s,box-shadow .3s}
+/* GPU-Limiter, CPU-Budgets, Throttling */
+.chips{display:flex;gap:6px}
+.chip{font-size:10px;letter-spacing:.8px;padding:2px 7px;border-radius:5px;background:#1B1F25;color:#4A515B;transition:background-color .6s,color .6s}
+.chip.on{background:#33240F;color:var(--orange)}
+.budgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.budgets .bar{margin-top:4px}
+.budgets .bar>div{transition:background-color .6s}
+.htc{color:#4A515B;transition:color .6s}
+.htc.on{color:var(--orange);font-weight:600;letter-spacing:.8px}
+/* Leiste unter dem Kreislauf: Durchfluss, Pumpe, Lüfter – fluchtet mit der ΔT-Leiste (x 26, 617 px) */
+.strip{margin:-4px 0 0 26px;width:617px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#1B1F25;border-radius:6px;padding:7px 0}
+.strip .cell{display:flex;flex-direction:column;gap:2px;padding:0 14px;border-left:1px solid #2A2F37;min-width:0}
+.strip .cell:first-child{border-left:0}
+.strip .lbl{display:flex;align-items:center;white-space:nowrap}
+.strip .lbl .rot{width:10px;height:10px;flex:none;margin-right:5px;vertical-align:0}
+.strip .lbl .rot svg{width:10px;height:10px}   /* SVG = Rahmen, sonst liegt der Drehpunkt neben der Mitte */
+.strip .val{font-size:14px;font-weight:600;color:var(--fg);white-space:nowrap}
+.strip .val small{font-size:11px;font-weight:400;color:var(--mute)}
+.strip .cell.lv2{animation:breathe 2s ease-in-out infinite}
+.pins{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.pin{display:flex;flex-direction:column;gap:6px;min-height:0}
+.pinbar{flex:1;min-height:60px;position:relative;background:#1B1F25;border-radius:6px;overflow:hidden}
+.pinbar .lim{position:absolute;left:0;right:0;bottom:92%;height:1px;background:var(--orange);opacity:.35}
+.pinbar .fill{position:absolute;left:0;right:0;bottom:0;height:100%;transform-origin:center bottom;transform:scaleY(0);background:var(--cyan);opacity:.85;transition:background-color .4s}
+/* Strömung im Kreislauf */
+.ring{position:absolute;left:0;top:0}
+.ring .trk{fill:none;stroke:#262A31;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.ring .flw{fill:none;stroke-width:2.4;stroke-dasharray:3 5;stroke-linecap:round;transition:stroke .6s}
+.ring .f1{stroke:var(--cyan)}.ring .f2{stroke:#A0B28B}.ring .f3{stroke:var(--orange)}
+.loop.stopped .ring .flw{stroke:#4A515B}
+/* Drehende Lüfter-/Pumpen-Icons */
+.rot{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:5px;transition:opacity .6s}
+.rot svg{display:block}
+.rot.off{opacity:.35}
+.amp.alarm{border-color:var(--orange)}
+/* Ampinel: Pin ab 9,2 A (Regelgrenze) + Alarm-Puls; Regelung ab 7,5 A bleibt unmarkiert */
+.pinbar{transition:box-shadow .6s}
+.pin.hot .pinbar{box-shadow:inset 0 0 12px rgba(240,161,60,.35)}
+.pin .a{transition:color .6s}
+.pin.hot .a{color:var(--orange)}
+.pinbar .lim{transition:opacity .6s,background-color .6s}
+.amp.hot .pinbar .lim{opacity:1;background:var(--orange2)}
+.amp{position:relative}
+.amp::after{content:'';position:absolute;inset:-1px;border:2px solid var(--orange);border-radius:12px;opacity:0;pointer-events:none}
+.amp.alarm::after,.amp.alarm #ampAlarm{animation:breathe 2s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.25}50%{opacity:1}}
+/* FPS-Block: Spiel / Leerlauf */
+.fpsbox{flex:1;min-width:0;display:grid;justify-items:end;align-items:center}
+.fpsbox>div{grid-area:1/1;transition:opacity .5s ease,transform .5s cubic-bezier(.33,1,.68,1)}
+.fpsOff{font-size:14px;letter-spacing:1px;color:var(--mute)}
+.fpsOff .lbl{margin-right:6px}
+/* Rückmeldung Stream-Deck-Taste (FPS ignorieren / rückgängig): überdeckt den FPS-Bereich für ein paar Sekunden */
+.fpsMsg{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;font-size:14px;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;opacity:0;transform:translateX(12px)}
+.fpsMsg .dot{flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+.fpsMsg span{overflow:hidden;text-overflow:ellipsis}
+.fpsMsg.add{color:var(--orange)}.fpsMsg.del{color:var(--cyan)}
+.fpsbox.msg .fpsMsg{opacity:1;transform:none}
+.fpsbox.msg .fpsOn,.fpsbox.msg .fpsOff{opacity:0}
+/* FPS-Skala: Marker 0,1 % · 1 % · Ø (60 s), Punkt = aktuell; Achse 0 … max (passt sich an) */
+.fpsOn{justify-self:stretch;display:flex;align-items:center;gap:16px;min-width:0}
+.fmeta{display:flex;flex-direction:column;gap:3px;align-items:flex-end;min-width:0;max-width:230px}
+.fmeta .lbl{text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px}
+.fmeta .sub{color:#5D6570}
+.fmeta:not(.warm) .sub{display:none}   /* Unterzeile nur in der Anlaufphase */
+.fscale{position:relative;flex:1;min-width:200px;height:50px}
+.fscale>div{position:absolute;left:0}
+.ftrk{right:0;top:22px;height:8px;background:var(--track);border-radius:4px}
+.fwarm{top:22px;height:8px;width:100%;border-radius:4px;background:var(--cyan);opacity:0;transform-origin:left center;transform:scaleX(0);transition:opacity .6s}
+.fscale.warm .fwarm{opacity:.15}
+.fsp{top:22px;height:8px;width:0;transition:opacity .6s}
+.fsp1{background:var(--orange);opacity:.3}.fsp2{background:var(--orange2);opacity:.22}
+.fscale.warm .fsp{opacity:0}
+.fmk{top:18px;width:2px;height:16px;margin-left:-1px;transition:background-color .6s,opacity .4s}
+.flb{top:0;height:50px;transition:opacity .4s}
+.flb>div{height:50px;transform:translateX(-50%);display:flex;flex-direction:column;justify-content:space-between;align-items:center}
+.flb b{font-family:'JetBrains Mono',Consolas,monospace;font-size:15px;font-weight:700;line-height:18px;transition:color .6s}
+.flb i{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--mute);line-height:12px;white-space:nowrap;transition:color .6s}
+.c01{color:var(--orange)}.c1{color:var(--orange2)}.cav{color:var(--fg)}
+.fmk.c01{background:var(--orange)}.fmk.c1{background:var(--orange2)}.fmk.cav{background:var(--fg)}
+.fscale.warm .flb b{color:#5D6570}.fscale.warm .flb i{color:#4A515B}.fscale.warm .fmk{background:#5D6570}
+.fcur{top:21px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 2px var(--card);transition:opacity .4s}
+.fpsBig{font-size:30px;font-weight:700;color:var(--cyan);line-height:1;white-space:nowrap}
+.fpsBig small{font-size:12px;color:var(--mute);font-weight:400;margin-left:5px}
+.fpsbox:not(.game) .fpsOn{opacity:0;transform:translateX(12px)}
+.fpsbox.game .fpsOff{opacity:0;transform:translateX(-6px)}
+.simtag{position:absolute;top:2px;right:16px;z-index:6;font-size:10px;letter-spacing:1px;color:var(--orange)}
+.banner{position:absolute;left:14px;right:14px;top:82px;z-index:5;display:flex;opacity:0;transform:translateY(-10px);pointer-events:none;transition:opacity .4s ease,transform .4s cubic-bezier(.33,1,.68,1);align-items:center;gap:10px;padding:8px 14px;border-radius:10px;background:#33240F;border:1px solid #5A3E17;color:var(--orange2);font-size:13px;font-weight:500}
+.stale .main{opacity:.35}
+.stale .banner{opacity:1;transform:none}
+/* Untere Reihe rechts: Ampinel + PC2 */
+.lower{flex:1;min-height:0;display:flex;gap:10px}
+.lower .amp{flex:1;min-width:0}
+/* PC2-Kachel */
+.pc2{width:252px;flex:none;padding:12px 14px;display:flex;flex-direction:column;gap:8px;position:relative}
+.pc2 .body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;transition:opacity .6s}
+.pc2.off .body{opacity:.3}
+.pc2 .st{font-size:10px;letter-spacing:1px;color:var(--mute);display:flex;align-items:center;gap:6px;transition:color .6s}
+.pc2 .st .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 5px rgba(79,195,217,.6);transition:background-color .6s,box-shadow .6s}
+.pc2.off .st{color:var(--orange)}
+.pc2.off .st .dot{background:var(--orange);box-shadow:none}
+.pc2 .kv{display:grid;grid-template-columns:1fr auto 52px;column-gap:10px;align-items:baseline;margin-bottom:4px}
+.pc2 .kv .hv{font-size:18px;font-weight:700;text-align:right}
+.pc2 .kv .hv small{font-size:11px;color:var(--mute);font-weight:400}
+.pc2 .bar{height:3px}
+.pc2 .sm.row{margin-top:4px}
+.pc2 .idle{color:#4A515B}
+.pc2 .lv2{animation:breathe 2s ease-in-out infinite}
+.pc2 .net{font-size:11px;display:grid;grid-template-columns:30px 1fr;row-gap:3px}
+.pc2 .offmsg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:14px;letter-spacing:1px;color:var(--orange);opacity:0;pointer-events:none;transition:opacity .6s}
+.pc2.off .offmsg{opacity:1}
+</style>
+</head>
+<body>
+<div class="root" id="root">
+
+  <header class="card">
+    <div class="mono" id="clock" style="font-size:34px;font-weight:700;letter-spacing:-1px">--:--</div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div id="wday" style="font-size:13px;font-weight:600">–</div>
+      <div id="date" class="sm" style="font-size:12px">–</div>
+    </div>
+    <div class="vsep"></div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div class="lbl">RAUM</div>
+      <div class="mono" style="font-size:16px"><span id="room">–</span> °C</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:2px">
+      <div class="lbl">PING LAN / WAN</div>
+      <div class="mono" style="font-size:16px"><span id="pingLan">–</span> <span class="mute">/</span> <span id="pingWan">–</span> <span class="mute" style="font-size:11px">ms</span></div>
+    </div>
+    <div class="fpsbox" id="fpsBox">
+      <div class="fpsOn">
+        <div class="fmeta" id="fMeta">
+          <div class="lbl" id="fpsProc">–</div>
+          <div class="lbl sub" id="fsSubWarm">LÄUFT AN</div>
+        </div>
+        <div class="fscale" id="fScale">
+          <div class="ftrk"></div>
+          <div class="fwarm" id="fsWarm"></div>
+          <div class="fsp fsp1" id="fsSp1"></div>
+          <div class="fsp fsp2" id="fsSp2"></div>
+          <div class="fmk c01" id="fmL01"></div>
+          <div class="fmk c1" id="fmL1"></div>
+          <div class="fmk cav" id="fmAvg"></div>
+          <div class="flb" id="flL01"><div><b class="c01" id="low01">–</b><i>0,1 %</i></div></div>
+          <div class="flb" id="flL1"><div><b class="c1" id="low1">–</b><i>1 %</i></div></div>
+          <div class="flb" id="flAvg"><div><b class="cav" id="fpsAvg">–</b><i>Ø 60 S</i></div></div>
+          <div class="fcur" id="fsCur"></div>
+        </div>
+        <div class="mono fpsBig"><span id="fps">–</span><small>FPS</small></div>
+      </div>
+      <div class="fpsOff"><span class="lbl" id="disp">–</span>Leerlauf</div>
+      <div class="fpsMsg" id="fpsMsg"><i class="dot"></i><span id="fpsMsgText"></span></div>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 1.8 15 14H1L8 1.8Z"/><path d="M8 6v4M8 12v.01"/></svg>
+    <span id="bannerText">Warte auf Daten …</span>
+  </div>
+
+  <div class="main">
+    <div class="col">
+
+      <div class="card pad">
+        <div class="row"><div class="ttl">GPU · Modell</div><div class="sm">Video <span id="gpuVideo">–</span> %</div></div>
+        <div style="display:flex;align-items:baseline;gap:14px">
+          <div class="mono big"><span id="gpuLoad">–</span><span class="unit">%</span></div>
+          <div class="mono" style="font-size:14px"><span id="gpuClock">–</span> <span class="mute" style="font-size:11px">GHz</span></div>
+          <div class="mono" style="font-size:14px;color:var(--orange)"><span id="gpuPower">–</span> <span class="mute" style="font-size:11px">W</span></div>
+          <svg class="spark rowspark" id="spGpu" width="70" height="26"></svg>
+        </div>
+        <div class="bar"><div id="gpuLoadBar" style="background:var(--fg)"></div></div>
+        <div class="row sm"><div>VRAM <span id="vram">–</span> GB</div><div class="mono" id="vramPct">–</div></div>
+        <div class="bar"><div id="vramBar" style="background:var(--mute)"></div></div>
+        <div class="row sm"><div>Power-Budget<span class="mono" style="color:var(--fg)"><span id="gpuTdp">–</span> %</span> TDP</div><div>Mem<span class="mono" style="color:var(--fg)"><span id="gpuMem">–</span></span> Gbps</div></div>
+        <div class="bar"><div id="gpuTdpBar" style="background:var(--orange)"></div></div>
+        <div class="chips"><span class="chip" id="limPower">POWER</span><span class="chip" id="limThermal">THERMAL</span><span class="chip" id="limVolt">VOLT</span><span class="chip" id="limUtil">UTIL</span></div>
+      </div>
+
+      <div class="card pad">
+        <div class="row"><div class="ttl">CPU · Modell</div><div class="sm">SoC <span id="soc">–</span> V</div></div>
+        <div style="display:flex;align-items:baseline;gap:14px">
+          <div class="mono big"><span id="cpuLoad">–</span><span class="unit">%</span></div>
+          <div class="mono" style="font-size:14px"><span id="cpuClock">–</span> <span class="mute" style="font-size:11px">GHz</span></div>
+          <div class="mono" style="font-size:14px;color:var(--orange)"><span id="cpuPower">–</span> <span class="mute" style="font-size:11px">W</span></div>
+          <svg class="spark rowspark" id="spCpu" width="70" height="26"></svg>
+        </div>
+        <div class="threads" id="threads"></div>
+        <div class="row sm"><div>CCD 0 · CCD 1</div><div>RAM <span id="ram">–</span> GB · <span class="mono" id="ramPct">–</span></div></div>
+        <div class="bar"><div id="ramBar" style="background:var(--mute)"></div></div>
+        <div class="budgets">
+          <div><div class="row sm"><span>PPT</span><span class="mono" style="color:var(--fg)"><span id="ppt">–</span> %</span></div><div class="bar"><div id="pptBar" style="background:var(--mute)"></div></div></div>
+          <div><div class="row sm"><span>TDC</span><span class="mono" style="color:var(--fg)"><span id="tdc">–</span> %</span></div><div class="bar"><div id="tdcBar" style="background:var(--mute)"></div></div></div>
+          <div><div class="row sm"><span>EDC</span><span class="mono" style="color:var(--fg)"><span id="edc">–</span> %</span></div><div class="bar"><div id="edcBar" style="background:var(--mute)"></div></div></div>
+        </div>
+        <div class="row sm"><div>DRAM<span class="mono">R <span id="dramR">–</span> · W <span id="dramW">–</span> GB/s</span></div><div class="htc" id="htc">kein Throttling</div></div>
+      </div>
+
+      <div class="card io">
+        <div class="iocol">
+          <div>
+            <div class="row"><span class="ion"><i class="led" id="ledC"></i>C: System</span><span class="mono mute"><span id="cFree">–</span> GB</span></div>
+            <div class="bar"><div id="cFill" style="background:var(--mute)"></div></div>
+            <div class="mono"><span class="mute">R</span> <span id="cR">–</span> <span class="mute">W</span> <span id="cW">–</span> <span class="mute">MB/s</span></div>
+          </div>
+          <div>
+            <div class="row"><span class="ion"><i class="led" id="ledD"></i>D: Data</span><span class="mono mute"><span id="dFree">–</span> GB</span></div>
+            <div class="bar"><div id="dFill" style="background:var(--mute)"></div></div>
+            <div class="mono"><span class="mute">R</span> <span id="dR">–</span> <span class="mute">W</span> <span id="dW">–</span> <span class="mute">MB/s</span></div>
+          </div>
+        </div>
+        <div class="iocol ionet">
+          <div>
+            <div class="ion"><i class="led net" id="ledN25"></i>2,5G</div>
+            <div class="mono iov"><span class="mute">↓</span> <span id="n25d">–</span> <span class="mute">↑</span> <span id="n25u">–</span></div>
+            <div class="mono mute iou">Mbit/s</div>
+          </div>
+          <div>
+            <div class="ion"><i class="led net" id="ledN10"></i>10G</div>
+            <div class="mono iov"><span class="mute">↓</span> <span id="n10d">–</span> <span class="mute">↑</span> <span id="n10u">–</span></div>
+            <div class="mono mute iou">Mbit/s</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:12px">
+        <div class="row">
+          <div class="ttl">WASSERKREISLAUF</div>
+          <div class="sm">ΔT Loop <span class="mono" style="color:var(--fg)"><span id="dtLoop">–</span> K</span> · Wasser über Raum <span class="mono" style="color:var(--fg)"><span id="dtRoom">–</span> K</span></div>
+        </div>
+        <div class="loop stopped" id="loop">
+          <svg class="ring" aria-hidden="true" width="670" height="156" viewBox="0 0 670 156">
+            <path class="trk" d="M154 60H189M317 60H352M480 60H515M643 60H650Q660 60 660 70V140Q660 150 650 150H20Q10 150 10 140V70Q10 60 20 60H26"/>
+            <path class="flw f1" d="M154 60H189"/>
+            <path class="flw f2" d="M317 60H352"/>
+            <path class="flw f3" d="M480 60H515"/>
+            <path class="flw f3" d="M643 60H650Q660 60 660 70V140Q660 150 650 150H20Q10 150 10 140V70Q10 60 20 60H26"/>
+          </svg>
+          <div class="node" style="left:26px;background:#0F2A31">
+            <div class="lbl" style="color:var(--cyan2);display:flex;justify-content:space-between;align-items:center">KALT<i class="rot" id="rRad" style="margin-right:0"></i></div>
+            <div class="mono v" style="color:var(--cyan)"><span id="wCold">–</span><small> °C</small></div>
+            <div class="sm" style="color:var(--cyan2)"><span id="radRpm">–</span> rpm · ΔT <span id="dtAir">–</span> K</div>
+          </div>
+          <div class="node" id="nGpu" style="left:189px">
+            <div class="lbl">GPU</div>
+            <div class="mono v"><span id="gpuTemp">–</span><small> °C</small></div>
+            <div class="sm">Hot <span id="gpuHot">–</span> · VRAM <span id="gpuMemJ">–</span> °C</div>
+          </div>
+          <div class="node" id="nCpu" style="left:352px">
+            <div class="lbl">CPU</div>
+            <div class="mono v"><span id="cpuTemp">–</span><small> °C</small></div>
+            <div class="sm">CCD <span id="ccd1">–</span> / <span id="ccd2">–</span> °C</div>
+          </div>
+          <div class="node" id="nWarm" style="left:515px;background:#33240F">
+            <div class="lbl" style="color:var(--orange2)">WARM</div>
+            <div class="mono v" style="color:var(--orange)"><span id="wWarm">–</span><small> °C</small></div>
+            <div class="sm" style="color:var(--orange2)">zum Radiator</div>
+          </div>
+          <div class="dtfield off" id="dtField"><svg aria-hidden="true" width="617" height="24" viewBox="0 0 617 24">
+            <rect class="trk" x="12" y="10" width="593" height="4" rx="2"/>
+            <rect class="fc" id="dtFc" x="308.5" y="10" width="0" height="4"/>
+            <rect class="fw" id="dtFw" x="308.5" y="10" width="0" height="4"/>
+            <line class="mid" x1="308.5" y1="4" x2="308.5" y2="20"/>
+            <circle class="mc" id="dtMc" cx="308.5" cy="12" r="6"/>
+            <circle class="mw" id="dtMw" cx="308.5" cy="12" r="6"/>
+          </svg></div>
+        </div>
+        <div class="strip">
+          <div class="cell" id="flowPill"><div class="lbl">DURCHFLUSS</div><div class="mono val" style="color:var(--cyan)"><span id="flow">–</span><small> L/h</small></div></div>
+          <div class="cell" id="pumpPill"><div class="lbl"><i class="rot" id="rPump" data-k="pump"></i>PUMPE · D5</div><div class="mono val"><span id="pump">–</span><small> rpm</small></div></div>
+          <div class="cell"><div class="lbl"><i class="rot" id="rFan1"></i>LÜFTER 1</div><div class="mono val"><span id="fan1">–</span><small> rpm</small></div></div>
+          <div class="cell"><div class="lbl"><i class="rot" id="rFan2"></i>LÜFTER 2</div><div class="mono val"><span id="fan2">–</span><small> rpm</small></div></div>
+        </div>
+      </div>
+
+      <div class="lower">
+      <div class="card amp" id="ampCard" style="min-height:0;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+        <div class="row">
+          <div class="ttl">12V-2×6 · AMPINEL<span id="ampAlarm" style="color:var(--orange)"></span></div>
+          <div class="sm">Σ <span class="mono" style="color:var(--fg)"><span id="ampTotal">–</span> W</span></div>
+        </div>
+        <div class="sm" style="margin-top:-4px">Grenze 9,2 A · In/Out/HotSpot <span class="mono" style="color:var(--fg)"><span id="ampT">–</span> °C</span></div>
+        <div class="pins" id="pins"></div>
+      </div>
+
+      <div class="card pc2 off" id="pc2Card">
+        <div class="row"><div class="ttl">PC2 · Name</div><div class="st"><i class="dot"></i><span id="pc2St">–</span></div></div>
+        <div class="body">
+          <div>
+            <div class="kv"><span class="lbl">CPU</span><span class="mono hv"><span id="pc2CpuL">–</span><small> %</small></span><span class="mono hv"><span id="pc2CpuT">–</span><small> °C</small></span></div>
+            <div class="bar"><div id="pc2CpuBar" style="background:var(--fg)"></div></div>
+          </div>
+          <div>
+            <div class="kv"><span class="lbl">GPU</span><span class="mono hv"><span id="pc2GpuL">–</span><small> %</small></span><span class="mono hv"><span id="pc2GpuT">–</span><small> °C</small></span></div>
+            <div class="bar"><div id="pc2GpuBar" style="background:var(--fg)"></div></div>
+            <div class="row sm"><span>GPU-Modell</span><span id="pc2NvencW">NVENC<span class="mono"><span id="pc2Nvenc">–</span> %</span></span></div>
+          </div>
+          <div>
+            <div class="row sm"><div>RAM <span id="pc2Ram">–</span> GB</div><div class="mono" id="pc2RamPct">–</div></div>
+            <div class="bar" style="margin-top:4px"><div id="pc2RamBar" style="background:var(--mute)"></div></div>
+          </div>
+          <div>
+            <div class="row sm"><div>VRAM <span id="pc2Vram">–</span> GB</div><div class="mono" id="pc2VramPct">–</div></div>
+            <div class="bar" style="margin-top:4px"><div id="pc2VramBar" style="background:var(--mute)"></div></div>
+          </div>
+          <div class="net mono">
+            <span class="mute">LAN</span><span>↓ <span id="pc2LanD">–</span> · ↑ <span id="pc2LanU">–</span> <span class="mute">Mbit/s</span></span>
+            <span class="mute">10G</span><span>↓ <span id="pc2XD">–</span> · ↑ <span id="pc2XU">–</span> <span class="mute">Mbit/s</span></span>
+          </div>
+        </div>
+        <div class="offmsg">PC2 offline</div>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const nf = {};
+function fmt(v, d) {
+  if (v === null || v === undefined || !isFinite(v)) return '–';
+  const k = d;
+  if (!nf[k]) nf[k] = new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
+  return nf[k].format(v);
+}
+// Weiche Zahlen: neue Werte laufen in TWEEN_MS vom angezeigten zum neuen Wert (ease-out).
+const TWEEN_MS = 1000;
+const tweens = new Map(), shown = new Map();
+let freezeHw = false;
+function write(e, s) { if (e.textContent !== s) e.textContent = s; }
+function tweenEl(e, v, d, f = fmt, live = false) {
+  if (freezeHw && !live) return;                       // veraltete HWiNFO-Daten: einfrieren
+  if (num(v) === null) { tweens.delete(e); shown.delete(e); write(e, f(null, d)); return; }
+  const cur = shown.get(e);
+  if (cur === undefined) { shown.set(e, v); write(e, f(v, d)); return; } // von „–“: sofort
+  const t = tweens.get(e);
+  if ((t ? t.to : cur) === v) return;
+  tweens.set(e, { from: cur, to: v, t0: performance.now(), d, f }); // abgearbeitet im zentralen Takt (frame)
+}
+function tweenStep(now) {
+  for (const [e, t] of tweens) {
+    const p = Math.min(1, (now - t.t0) / TWEEN_MS), k = 1 - Math.pow(1 - p, 3);
+    const val = p === 1 ? t.to : t.from + (t.to - t.from) * k;
+    shown.set(e, val); write(e, t.f(val, t.d));
+    if (p === 1) tweens.delete(e);
+  }
+}
+// Balken (scaleX/scaleY) laufen ebenfalls im Takt statt per CSS-Übergang
+const bars = new Map();
+function barTo(el, axis, s) {
+  s = Math.max(0, Math.min(1, num(s) === null ? 0 : s));
+  const b = bars.get(el);
+  if (!b) { bars.set(el, { axis, cur: s, from: s, to: s, t0: 0, on: false }); el.style.transform = 'scale' + axis + '(' + s.toFixed(4) + ')'; return; }
+  if (Math.abs(b.to - s) < 0.0005) return;
+  b.from = b.cur; b.to = s; b.t0 = performance.now(); b.on = true;
+}
+function barStep(now) {
+  for (const [el, b] of bars) {
+    if (!b.on) continue;
+    const p = Math.min(1, (now - b.t0) / TWEEN_MS), k = 1 - Math.pow(1 - p, 3);
+    b.cur = p === 1 ? b.to : b.from + (b.to - b.from) * k;
+    el.style.transform = 'scale' + b.axis + '(' + b.cur.toFixed(4) + ')';
+    if (p === 1) b.on = false;
+  }
+}
+function set(id, v, d, live) { tweenEl($(id), v, d, fmt, live); }
+const fmtPct = (x, d) => x === null ? '–' : fmt(x, d) + ' %';
+const fmtSigned = (x, d) => x === null ? '–' : (x >= 0 ? '+' : '−') + fmt(Math.abs(x), d);
+function txt(id, s) { const e = $(id); if (e.textContent !== s) e.textContent = s; }
+function width(id, pct) { barTo($(id), 'X', (num(pct) === null ? 0 : pct) / 100); }
+const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+const AMP_LIMIT = 9.2;  // Ampinel-Regelgrenze pro Pin in A (Nennstrom; Geraete-Alarm ab 9,6 A / 8 s)
+const AMP_SCALE = 10;   // Balkenskala 0..10 A (Grenzlinie .lim bei 92 %)
+const diff = (a, b) => (num(a) !== null && num(b) !== null) ? a - b : null;
+
+// feste Elemente einmalig anlegen
+const threadEls = [];
+for (let i = 0; i < 32; i++) { const d = document.createElement('div'); $('threads').appendChild(d); threadEls.push(d); }
+const pinEls = [];
+for (let i = 0; i < 6; i++) {
+  const p = document.createElement('div'); p.className = 'pin';
+  p.innerHTML = '<div class="pinbar"><div class="lim"></div><div class="fill"></div></div>' +
+    '<div class="mono" style="font-size:15px;font-weight:700;white-space:nowrap"><span class="a">–</span><span style="font-size:10px;color:var(--mute)"> A</span></div>' +
+    '<div class="row" style="font-size:11px;color:var(--mute);white-space:nowrap"><span class="mono"><span class="w">–</span> W</span>' +
+    '<span style="font-size:10px">#' + (i + 1) + '</span></div>';
+  $('pins').appendChild(p);
+  pinEls.push({ el: p, fill: p.querySelector('.fill'), a: p.querySelector('.a'), w: p.querySelector('.w'), hot: false });
+}
+
+// Strömung: Tempo folgt dem Durchfluss. FLOW_REF L/h = 1 Strich-Zyklus pro Sekunde.
+const FLOW_REF = 90, FLOW_MIN = 5;
+const flowEls = Array.from(document.querySelectorAll('.ring .flw'));
+let flowRate = 0, flowOff = 0;   // Rate in Zyklen/s, Versatz wird im zentralen Takt fortgeschrieben
+function setFlow(f) {
+  const ok = num(f) !== null && f >= FLOW_MIN;
+  flowRate = ok ? Math.min(3, Math.max(0.25, f / FLOW_REF)) : 0;
+  $('loop').classList.toggle('stopped', !ok);
+}
+function flowStep(dt) {
+  if (!flowRate) return;
+  flowOff = (flowOff - flowRate * 8 * dt) % 8;   // 8 = Länge eines Strich-Zyklus (3 + 5)
+  const s = flowOff.toFixed(2);
+  for (const p of flowEls) p.style.strokeDashoffset = s;
+}
+setFlow(null);
+
+// Drehende Icons: U/s = 0,15 + rpm/max (max. 1,15 U/s), 0 rpm = Stillstand + gedimmt
+const ICON_FAN = '<svg width="12" height="12" viewBox="-6 -6 12 12" fill="currentColor" aria-hidden="true">' +
+  '<circle r="5.6" fill="none" stroke="currentColor" stroke-width=".8" opacity=".4"/>' +
+  [0, 120, 240].map(a => '<path transform="rotate(' + a + ')" d="M0 0C.7-1.5 2.3-3.4.5-5.1C-1.2-4-1.3-1.8 0 0Z"/>').join('') +
+  '<circle r="1.1"/></svg>';
+const ICON_PUMP = '<svg width="12" height="12" viewBox="-6 -6 12 12" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">' +
+  '<circle r="5.6" stroke-width=".8" opacity=".4"/>' +
+  [0, 60, 120, 180, 240, 300].map(a => '<path transform="rotate(' + a + ')" d="M0-1.6V-4.6" stroke-width="1.2"/>').join('') +
+  '<circle r="1.1" fill="currentColor" stroke="none"/></svg>';
+const rotors = {};
+[['rRad', 800], ['rFan1', 1700], ['rFan2', 1000], ['rPump', 4800]].forEach(([id, max]) => {
+  const e = $(id);
+  e.innerHTML = e.dataset.k === 'pump' ? ICON_PUMP : ICON_FAN;
+  rotors[id] = { e, max, r: 0, ang: 0 };
+});
+function setRotor(id, rpm) {
+  const R = rotors[id], ok = num(rpm) !== null && rpm > 0;
+  R.r = ok ? 0.15 + Math.min(1, rpm / R.max) : 0;   // Umdrehungen/s, Winkel im zentralen Takt
+  R.e.classList.toggle('off', !ok);
+}
+function rotorStep(dt) {
+  for (const id in rotors) {
+    const R = rotors[id];
+    if (!R.r) continue;
+    R.ang = (R.ang + R.r * 360 * dt) % 360;
+    R.e.style.transform = 'rotate(' + R.ang.toFixed(1) + 'deg)';
+  }
+}
+
+// Zentraler Animations-Takt: alles Dauerhafte (Strömung, Rotoren, Zahlen, Balken) läuft mit FRAME_FPS
+// statt mit Bildschirmfrequenz – der Browser erzeugt so nur FRAME_FPS Bilder/s statt 60+.
+const FRAME_FPS = 15;
+let lastFrame = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(0.5, (now - lastFrame) / 1000);
+  lastFrame = now;
+  flowStep(dt); rotorStep(dt); tweenStep(now); barStep(now); dtBarStep(now); fsStep(dt);
+}, 1000 / FRAME_FPS);
+function setRotors(v) {
+  v = v || {};
+  setRotor('rRad', v.fan_rad); setRotor('rFan1', v.fan_1); setRotor('rFan2', v.fan_2); setRotor('rPump', v.pump_rpm);
+}
+setRotors(null);
+
+// Sparklines: Ringpuffer je Wert, Neuzeichnen einmal pro Datentakt, Lücken bei fehlenden Werten
+class Spark {
+  constructor(id, windowMs, minSpan) {
+    this.svg = $(id); this.win = windowMs; this.minSpan = minSpan; this.buf = [];
+    this.W = +this.svg.getAttribute('width'); this.H = +this.svg.getAttribute('height');
+    this.svg.setAttribute('aria-hidden', 'true');
+    this.svg.innerHTML = '<path class="ar"/><path class="ln"/>';
+    this.ar = this.svg.firstChild; this.ln = this.svg.lastChild;
+  }
+  push(t, v) {
+    this.buf.push({ t, v: num(v) });
+    while (this.buf.length && this.buf[0].t < t - this.win) this.buf.shift();
+    this.draw(t);
+  }
+  draw(now) {
+    const vals = this.buf.filter(p => p.v !== null).map(p => p.v);
+    if (vals.length < 2) { this.ln.setAttribute('d', ''); this.ar.setAttribute('d', ''); return; }
+    const mn = Math.min(...vals), mx = Math.max(...vals);
+    const span = Math.max(this.minSpan, mx - mn), lo = (mn + mx) / 2 - span / 2;
+    const W = this.W, H = this.H, top = 2, bot = H - 1;
+    const X = t => W * (1 - (now - t) / this.win), Y = v => bot - (v - lo) / span * (bot - top);
+    let ln = '', ar = '', seg = [];
+    const flush = () => {
+      if (seg.length > 1) {
+        const s = seg.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+        ln += s; ar += s + 'L' + seg[seg.length - 1][0].toFixed(1) + ' ' + H + 'L' + seg[0][0].toFixed(1) + ' ' + H + 'Z';
+      }
+      seg = [];
+    };
+    for (const p of this.buf) { if (p.v === null) flush(); else seg.push([X(p.t), Y(p.v)]); }
+    flush();
+    this.ln.setAttribute('d', ln); this.ar.setAttribute('d', ar);
+  }
+}
+const sparks = {
+  gpu: new Spark('spGpu', 120000, 50), cpu: new Spark('spCpu', 120000, 50)
+};
+function pushSparks(t, v) {
+  v = v || {};
+  sparks.gpu.push(t, v.gpu_power); sparks.cpu.push(t, v.cpu_power);
+}
+
+// ΔT-Leiste: Abstand der Marker von der Mitte = ΔT warm−kalt (0…DT_MAX K = halbe Breite), Bewegung im zentralen Takt
+const DT_MAX = 10, DT_C = 308.5, DT_HALF = 296.5;
+const dtBar = { cur: 0, from: 0, to: 0, t0: 0, on: false };
+function setDtBar(dt) {
+  const x = num(dt), fld = $('dtField');
+  fld.classList.toggle('off', x === null || freezeHw);
+  if (freezeHw) return;                                // veraltete HWiNFO-Daten: Position einfrieren, grau
+  const s = x === null ? 0 : Math.max(0, Math.min(1, x / DT_MAX));
+  if (Math.abs(dtBar.to - s) < 0.0005) return;
+  Object.assign(dtBar, { from: dtBar.cur, to: s, t0: performance.now(), on: true });
+}
+function dtBarDraw(s) {
+  const o = s * DT_HALF;
+  $('dtMc').setAttribute('cx', (DT_C - o).toFixed(1)); $('dtMw').setAttribute('cx', (DT_C + o).toFixed(1));
+  $('dtFc').setAttribute('x', (DT_C - o).toFixed(1)); $('dtFc').setAttribute('width', o.toFixed(1));
+  $('dtFw').setAttribute('width', o.toFixed(1));
+}
+function dtBarStep(now) {
+  if (!dtBar.on) return;
+  const p = Math.min(1, (now - dtBar.t0) / TWEEN_MS), k = 1 - Math.pow(1 - p, 3);
+  dtBar.cur = p === 1 ? dtBar.to : dtBar.from + (dtBar.to - dtBar.from) * k;
+  dtBarDraw(dtBar.cur);
+  if (p === 1) dtBar.on = false;
+}
+
+// Schwellwerte: w = Warnung, c = kritisch, h = Hysterese, low = Grenze nach unten (Durchfluss, Pumpe)
+const TH = {
+  cpuTemp: { w: 85, c: 92, h: 2 }, ccd1: { w: 85, c: 92, h: 2 }, ccd2: { w: 85, c: 92, h: 2 },
+  gpuTemp: { w: 75, c: 85, h: 2 }, gpuHot: { w: 85, c: 95, h: 2 }, gpuMemJ: { w: 80, c: 88, h: 2 },
+  wWarm: { w: 40, c: 48, h: 2 },
+  flow: { w: 60, c: 30, h: 4, low: true }, pump: { w: 4300, c: 3000, h: 200, low: true }
+};
+const NODES = { nGpu: ['gpuTemp', 'gpuHot', 'gpuMemJ'], nCpu: ['cpuTemp', 'ccd1', 'ccd2'], nWarm: ['wWarm'] };
+const thLv = {};
+function thLevel(key, v, tbl = TH) {
+  const t = tbl[key], p = thLv[key] || 0, x = num(v);
+  if (x === null) return (thLv[key] = 0);
+  const over = g => t.low ? x <= g : x >= g, back = g => t.low ? x > g + t.h : x < g - t.h;
+  let L;
+  if (over(t.c) || (p === 2 && !back(t.c))) L = 2;
+  else if (over(t.w) || (p >= 1 && !back(t.w))) L = 1;
+  else L = 0;
+  if (L > p) $(key).animate([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 700, easing: 'ease-in-out' }); // Stufenwechsel nach oben: kurz aufblinken
+  return (thLv[key] = L);
+}
+function applyThresholds(v) {
+  const val = { cpuTemp: v.cpu_temp, ccd1: v.cpu_ccd1, ccd2: v.cpu_ccd2, gpuTemp: v.gpu_temp, gpuHot: v.gpu_hotspot,
+    gpuMemJ: v.gpu_memj, wWarm: v.water_warm, flow: v.flow, pump: v.pump_rpm };
+  for (const k in TH) { const L = thLevel(k, val[k]); $(k).classList.toggle('lv1', L === 1); $(k).classList.toggle('lv2', L === 2); }
+  for (const n in NODES) {
+    const L = Math.max(...NODES[n].map(k => thLv[k] || 0));
+    $(n).classList.toggle('lv1n', L === 1); $(n).classList.toggle('lv2n', L === 2);
+  }
+  $('dtField').classList.toggle('lv1', thLv.wWarm === 1); $('dtField').classList.toggle('lv2', thLv.wWarm === 2);
+  $('flowPill').classList.toggle('lv2', thLv.flow === 2); $('pumpPill').classList.toggle('lv2', thLv.pump === 2);
+  $('loop').classList.toggle('lowflow', (thLv.flow || 0) >= 1);
+}
+
+// PC2-Kachel: Daten vom Hilfsdienst unter j.pc2 { online, ageMs, data } – unabhängig von HWiNFO, daher immer „live“.
+// Offline: Kachel gedimmt, letzte Werte bleiben stehen. Netz kommt in Bytes/s, Anzeige in Mbit/s.
+const TH2 = { pc2CpuT: { w: 80, c: 90, h: 2 }, pc2GpuT: { w: 75, c: 83, h: 2 } };   // Beispielgrenzen, an die eigene CPU/GPU anpassen
+const fmtRate = x => x === null ? '–' : fmt(x, x < 10 ? 1 : 0);
+const mbit = x => num(x) !== null ? x * 8 / 1e6 : null;
+const ageTxt = ms => ms < 60000 ? Math.round(ms / 1000) + ' s' : ms < 3600000 ? Math.round(ms / 60000) + ' min' : Math.round(ms / 3600000) + ' h';
+function renderPc2(p) {
+  const on = !!(p && p.online), d = p && p.data, age = p ? num(p.ageMs) : null;
+  $('pc2Card').classList.toggle('off', !on);
+  txt('pc2St', on ? 'online' : (age === null ? 'offline' : 'offline · ' + ageTxt(age)));
+  if (!on || !d) return;
+  set('pc2CpuL', d.cpuLoad, 0, true); width('pc2CpuBar', d.cpuLoad); set('pc2CpuT', d.cpuTemp, 0, true);
+  set('pc2GpuL', d.gpuLoad, 0, true); width('pc2GpuBar', d.gpuLoad); set('pc2GpuT', d.gpuTemp, 0, true);
+  set('pc2Nvenc', d.nvenc, 0, true); $('pc2NvencW').classList.toggle('idle', !(num(d.nvenc) > 0));
+  const ru = num(d.ramUsedGB), rt = num(d.ramTotalGB);
+  txt('pc2Ram', (ru !== null && rt !== null) ? fmt(ru, 1) + ' / ' + fmt(rt, 1) : '–');
+  tweenEl($('pc2RamPct'), num(d.ramPct), 0, fmtPct, true); width('pc2RamBar', d.ramPct);
+  const vu = num(d.vramUsedMB), vt = num(d.vramTotalMB);
+  txt('pc2Vram', (vu !== null && vt !== null) ? fmt(vu / 1024, 1) + ' / ' + fmt(vt / 1024, 1) : '–');
+  tweenEl($('pc2VramPct'), num(d.vramPct), 0, fmtPct, true); width('pc2VramBar', d.vramPct);
+  const lan = d.lan || {}, x10 = d.x10g || {};
+  tweenEl($('pc2LanD'), mbit(lan.rxBps), 0, fmtRate, true); tweenEl($('pc2LanU'), mbit(lan.txBps), 0, fmtRate, true);
+  tweenEl($('pc2XD'), mbit(x10.rxBps), 0, fmtRate, true); tweenEl($('pc2XU'), mbit(x10.txBps), 0, fmtRate, true);
+  const tv = { pc2CpuT: d.cpuTemp, pc2GpuT: d.gpuTemp };
+  for (const k in TH2) { const L = thLevel(k, tv[k], TH2); $(k).classList.toggle('lv1', L === 1); $(k).classList.toggle('lv2', L === 2); }
+}
+
+// Aktivitäts-LEDs: Helligkeit log-skaliert nach MB/s (1 → ~45 %, 10 → ~70 %, ≥100 → 100 %), bei Aktivität kurzes Aufblitzen
+const LED_MIN = 0.05; // MB/s, darunter aus
+function led(id, mbps, rgb) {
+  const e = $(id), r = num(mbps);
+  if (r === null || r < LED_MIN) {   // aus: langsam nachglühen lassen, damit kurze Bursts sichtbar bleiben
+    e.style.transition = 'background-color 2.5s ease-out, box-shadow 2.5s ease-out';
+    e.style.backgroundColor = ''; e.style.boxShadow = ''; return;
+  }
+  e.style.transition = 'background-color .15s, box-shadow .15s';   // an: sofort
+  const a = Math.min(1, 0.35 + Math.log10(r + 1) / 3);
+  e.style.backgroundColor = 'rgba(' + rgb + ',' + a.toFixed(2) + ')';
+  e.style.boxShadow = '0 0 ' + (3 + 4 * a).toFixed(1) + 'px rgba(' + rgb + ',' + (a * 0.7).toFixed(2) + ')';
+  e.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+}
+function setLeds(v) {
+  v = v || {};
+  const kb = (a, b) => (num(a) === null && num(b) === null) ? null : ((num(a) || 0) + (num(b) || 0)) / 1024;
+  const sum = (a, b) => (num(a) === null && num(b) === null) ? null : (num(a) || 0) + (num(b) || 0);
+  led('ledC', sum(v.c_read, v.c_write), '230,232,235'); led('ledD', sum(v.d_read, v.d_write), '230,232,235');
+  led('ledN25', kb(v.net25_dl, v.net25_ul), '79,195,217'); led('ledN10', kb(v.net10_dl, v.net10_ul), '79,195,217');
+}
+
+// GPU-Limiter-Chips (nur ab LIM_MIN_LOAD % GPU-Last, sonst meldet der Leerlauf dauerhaft „Reliability Voltage“)
+const LIM_MIN_LOAD = 50, BUDGET_WARN = 90;
+function chip(id, on) { $(id).classList.toggle('on', !!on); }
+function budget(id, pct) {
+  set(id, pct, 0); width(id + 'Bar', pct);
+  $(id + 'Bar').style.background = (num(pct) !== null && pct >= BUDGET_WARN) ? 'var(--orange)' : 'var(--mute)';
+}
+let htcOn = false;
+function setHtc(on) {
+  const e = $('htc');
+  e.classList.toggle('on', on); write(e, on ? 'THERMAL THROTTLING' : 'kein Throttling');
+  if (on && !htcOn) e.animate([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: .2 }, { opacity: 1 }], { duration: 1200, easing: 'ease-in-out' });
+  htcOn = on;
+}
+
+// Spiel-Erkennung mit Entprellung: rein nach 2 Takten mit FPS, raus nach 5 s ohne FPS
+const GAME_IN_TICKS = 2, GAME_OUT_MS = 5000;
+let gameOn = false, gameSeen = 0, gameLastTs = 0, gameProc = '';
+function resetSession() {
+  ['fps', 'low1', 'low01', 'fpsAvg'].forEach(id => set(id, null, 0)); // Werte sofort, nicht hochzählen
+  fs.snap = true; fs.mx = 0; fs.mxSince = 0;
+}
+
+// FPS-Skala: Achse 0 … mx (30er-Schritte, 15 % Luft über max(aktuell, Ø)); wächst sofort, schrumpft erst nach 10 s.
+// Positionen gleiten im zentralen Takt (Zeitkonstante FS_TAU), Beschriftungen weichen sich aus (FS_GAP px).
+const FS_TAU = 0.35, FS_CUR_TAU = 0.2, FS_GAP = 46, FS_SHRINK_MS = 10000;
+const fs = { el: $('fScale'), mx: 0, mxSince: 0, snap: true, warm: 0, warmTo: 0, k: {} };
+[['l01', 'fmL01'], ['l1', 'fmL1'], ['avg', 'fmAvg'], ['cur', 'fsCur'],
+ ['t01', 'flL01'], ['t1', 'flL1'], ['tav', 'flAvg']].forEach(([k, id]) => fs.k[k] = { e: $(id), x: 0, to: 0 });
+fs.sp1 = { e: $('fsSp1'), a: 0, b: 0 }; fs.sp2 = { e: $('fsSp2'), a: 0, b: 0 };
+const fsNice = v => Math.max(60, Math.ceil(v * 1.15 / 30) * 30);
+function fsVis(k, on) { const e = fs.k[k].e; e.style.opacity = on ? '' : '0'; }
+function fsPlace(xs, W) {   // Beschriftungen in Reihenfolge, Mindestabstand, im Feld halten
+  const o = xs.map((x, i) => ({ x, i })).filter(p => p.x !== null).sort((a, b) => a.x - b.x);
+  for (let k = 1; k < o.length; k++) if (o[k].x - o[k - 1].x < FS_GAP) o[k].x = o[k - 1].x + FS_GAP;
+  const over = o.length ? o[o.length - 1].x - (W - 20) : 0;
+  if (over > 0) o.forEach(p => p.x -= over);
+  if (o.length && o[0].x < 18) { const d = 18 - o[0].x; o.forEach(p => p.x += d); }
+  const r = xs.map(() => null); o.forEach(p => r[p.i] = p.x); return r;
+}
+function fsUpdate(f, ts, warm) {
+  const W = fs.el.clientWidth || 300;
+  const cur = num(f.value), avg = num(f.avg), l1 = num(f.low1), l01 = num(f.low01);
+  const want = fsNice(Math.max(cur || 0, avg || 0));
+  if (want > fs.mx || !fs.mx) { fs.mx = want; fs.mxSince = 0; }
+  else if (want < fs.mx) { if (!fs.mxSince) fs.mxSince = ts; else if (ts - fs.mxSince > FS_SHRINK_MS) { fs.mx = want; fs.mxSince = 0; } }
+  else fs.mxSince = 0;
+  const px = v => v === null ? null : Math.max(0, Math.min(W, v / fs.mx * W));
+  const x = { l01: px(l01), l1: px(l1), avg: px(avg), cur: px(cur) };
+  const t = fsPlace([x.l01, x.l1, x.avg], W);
+  x.t01 = t[0]; x.t1 = t[1]; x.tav = t[2];
+  for (const k in fs.k) {
+    fsVis(k, x[k] !== null);
+    if (x[k] !== null) { fs.k[k].to = x[k]; if (fs.snap) fs.k[k].x = x[k]; }
+  }
+  fs.el.classList.toggle('warm', warm);
+  fs.warmTo = warm ? Math.min(1, (num(f.span) || 0) / (num(f.win) || 60)) : 0;
+  fs.snap = false;
+}
+function fsStep(dt) {
+  if (!gameOn) return;
+  const a = 1 - Math.exp(-dt / FS_TAU), ac = 1 - Math.exp(-dt / FS_CUR_TAU);
+  for (const k in fs.k) {
+    const p = fs.k[k];
+    p.x += (p.to - p.x) * (k === 'cur' ? ac : a);
+    p.e.style.transform = 'translateX(' + p.x.toFixed(1) + 'px)';
+  }
+  // echte Breite statt scaleX: ein gestrecktes 1-px-Element verwischt an den Enden und verliert den Anschluss an die Marker
+  const span = (s, x1, x2) => { s.e.style.transform = 'translateX(' + x1.toFixed(1) + 'px)'; s.e.style.width = Math.max(0, x2 - x1).toFixed(1) + 'px'; };
+  span(fs.sp1, fs.k.l01.x, fs.k.l1.x); span(fs.sp2, fs.k.l1.x, fs.k.avg.x);
+  fs.warm += (fs.warmTo - fs.warm) * a;
+  $('fsWarm').style.transform = 'scaleX(' + fs.warm.toFixed(3) + ')';
+}
+function updateGame(j) {
+  const f = j.fps, has = !!(f && num(f.value) !== null);
+  if (has) {
+    gameSeen++; gameLastTs = j.ts;
+    if (!gameOn && gameSeen >= GAME_IN_TICKS) { gameOn = true; resetSession(j.ts); }
+  } else {
+    gameSeen = 0;
+    if (gameOn && j.ts - gameLastTs > GAME_OUT_MS) gameOn = false;
+  }
+  $('fpsBox').classList.toggle('game', gameOn);
+  if (gameOn && has) {
+    const name = (f.proc || '').replace(/\.exe$/i, '');
+    if (name !== gameProc) {
+      if (gameProc) { $('fpsProc').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }); resetSession(j.ts); } // Spielwechsel
+      txt('fpsProc', name); gameProc = name;
+    }
+    const warm = f.warm === true;   // Hilfsdienst: 60-s-Fenster noch nicht voll
+    set('fps', f.value, 0); set('low1', f.low1, 0); set('low01', f.low01, 0); set('fpsAvg', num(f.avg), 0);
+    $('fMeta').classList.toggle('warm', warm);
+    if (warm) txt('fsSubWarm', 'LÄUFT AN · ' + Math.floor(num(f.span) || 0) + ' / ' + (num(f.win) || 60) + ' S');
+    fsUpdate(f, j.ts, warm);
+  }
+  if (!gameOn) gameProc = '';
+}
+
+// Rückmeldung zur Stream-Deck-Taste: Hilfsdienst meldet die letzte Änderung der FPS-Ignorierliste
+// ({seq, kind: add|del, name}). Neue seq -> 4 s Meldung im FPS-Bereich. Erster Datensatz wird nur übernommen.
+const IGN_MSG_MS = 4000;
+let ignSeq = null, ignTimer = 0;
+function updateIgnoreMsg(e) {
+  const seq = e ? e.seq : 0;
+  if (ignSeq === null) { ignSeq = seq; return; }
+  if (seq === ignSeq) return;
+  ignSeq = seq;
+  if (!e) return;   // Hilfsdienst neu gestartet
+  const name = (e.name || '').replace(/\.exe/gi, '');
+  $('fpsMsg').className = 'fpsMsg ' + (e.kind === 'add' ? 'add' : 'del');
+  txt('fpsMsgText', name + (e.kind === 'add' ? ' ignoriert' : ' wird wieder gemessen'));
+  $('fpsBox').classList.add('msg');
+  clearTimeout(ignTimer);
+  ignTimer = setTimeout(() => $('fpsBox').classList.remove('msg'), IGN_MSG_MS);
+}
+
+// Uhr
+const wdays = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+function tick() {
+  const n = new Date(), z = x => String(x).padStart(2, '0');
+  txt('clock', z(n.getHours()) + ':' + z(n.getMinutes()));
+  txt('wday', wdays[n.getDay()]);
+  txt('date', z(n.getDate()) + '.' + z(n.getMonth() + 1) + '.' + n.getFullYear());
+}
+tick(); setInterval(tick, 1000);
+
+function render(j) {
+  const v = j.v || {};
+  // Status
+  const stale = j.hwinfo.state !== 'ok' || (j.ts - j.hwinfo.lastOk) > 5000;
+  $('root').classList.toggle('stale', stale);
+  freezeHw = stale;
+  if (stale) txt('bannerText', j.hwinfo.msg || 'HWiNFO-Daten veraltet');
+
+  // Kopf
+  set('room', v.room, 1);
+  set('pingLan', j.ping && j.ping[0] ? j.ping[0].ms : null, 1, true);
+  set('pingWan', j.ping && j.ping[1] ? j.ping[1].ms : null, 1, true);
+  txt('disp', j.display ? (j.display.w + ' × ' + j.display.h + ' · ' + j.display.hz + ' Hz') : '–');
+  updateGame(j);
+  updateIgnoreMsg(j.fpsIgnore);
+  renderPc2(j.pc2);
+
+  // GPU
+  set('gpuLoad', v.gpu_load, 0); width('gpuLoadBar', v.gpu_load);
+  set('gpuClock', num(v.gpu_clock) !== null ? v.gpu_clock / 1000 : null, 2);
+  set('gpuPower', v.gpu_power, 0);
+  set('gpuVideo', v.gpu_video, 0);
+  const va = num(v.gpu_mem_alloc), vf = num(v.gpu_mem_avail);
+  txt('vram', (va !== null && vf !== null) ? fmt(va / 1024, 1) + ' / ' + fmt((va + vf) / 1024, 1) : '–');
+  tweenEl($('vramPct'), num(v.gpu_mem_usage), 0, fmtPct); width('vramBar', v.gpu_mem_usage);
+  set('gpuTdp', v.gpu_tdp_pct, 0); width('gpuTdpBar', v.gpu_tdp_pct);
+  set('gpuMem', num(v.gpu_mem_clock) !== null ? v.gpu_mem_clock * 16 / 1000 : null, 1); // GDDR7: Takt × 16 = Datenrate
+  if (!stale) {
+    const act = num(v.gpu_load) !== null && v.gpu_load >= LIM_MIN_LOAD;
+    chip('limPower', act && v.gpu_lim_power === 1);
+    chip('limThermal', act && v.gpu_lim_thermal === 1);
+    chip('limVolt', act && (v.gpu_lim_relvolt === 1 || v.gpu_lim_maxvolt === 1));
+    chip('limUtil', act && v.gpu_lim_util === 1);
+  }
+
+  // CPU
+  set('cpuLoad', v.cpu_load, 0);
+  const clk = Array.isArray(v.cpu_clocks) ? v.cpu_clocks.filter(x => num(x) !== null) : [];
+  set('cpuClock', clk.length ? Math.max(...clk) / 1000 : null, 2);
+  set('cpuPower', v.cpu_power, 0);
+  if (!freezeHw) txt('soc', fmt(v.cpu_soc_v, 3)); // ohne Animation: 3 Nachkommastellen würden flimmern
+  const th = Array.isArray(v.cpu_threads) ? v.cpu_threads : [];
+  for (let i = 0; i < 32; i++) {
+    const t = num(th[i]);
+    const a = (!t || t < 0.5) ? 0 : Math.min(1, 0.35 + t / 40);
+    threadEls[i].style.backgroundColor = a === 0 ? 'var(--track)' : 'rgba(230,232,235,' + a.toFixed(2) + ')';
+  }
+  const ru = num(v.ram_used), rf = num(v.ram_avail);
+  txt('ram', (ru !== null && rf !== null) ? fmt(ru / 1024, 1) + ' / ' + fmt((ru + rf) / 1024, 1) : '–');
+  tweenEl($('ramPct'), num(v.ram_load), 0, fmtPct); width('ramBar', v.ram_load);
+  budget('ppt', v.cpu_ppt_pct); budget('tdc', v.cpu_tdc_pct); budget('edc', v.cpu_edc_pct);
+  set('dramR', v.dram_read, 1); set('dramW', v.dram_write, 1);
+  if (!stale) setHtc(v.cpu_htc === 1);
+
+  // Laufwerke + Netz
+  const drv = {}; (j.drives || []).forEach(d => drv[d.drive] = d);
+  [['C:', 'c'], ['D:', 'd']].forEach(([k, p]) => {
+    const d = drv[k];
+    set(p + 'Free', d ? d.freeGB : null, 0, true);
+    width(p + 'Fill', d && d.totalGB > 0 ? (1 - d.freeGB / d.totalGB) * 100 : null);   // Fuellstand = belegt
+  });
+  set('cR', v.c_read, 1); set('cW', v.c_write, 1); set('dR', v.d_read, 1); set('dW', v.d_write, 1);
+  const kbMbit = x => num(x) !== null ? x * 8 * 1024 / 1e6 : null;   // HWiNFO KB/s (KiB) -> Mbit/s
+  const fmtMbit = x => x === null ? '–' : fmt(x, x < 10 ? 1 : 0);
+  tweenEl($('n25d'), kbMbit(v.net25_dl), 0, fmtMbit); tweenEl($('n25u'), kbMbit(v.net25_ul), 0, fmtMbit);
+  tweenEl($('n10d'), kbMbit(v.net10_dl), 0, fmtMbit); tweenEl($('n10u'), kbMbit(v.net10_ul), 0, fmtMbit);
+  setLeds(stale ? null : v);
+
+  // Kreislauf
+  set('wCold', v.water_cold, 1); set('wWarm', v.water_warm, 1);
+  set('gpuTemp', v.gpu_temp, 0); set('gpuMemJ', v.gpu_memj, 0); set('cpuTemp', v.cpu_temp, 0);
+  set('gpuHot', v.gpu_hotspot, 0); set('ccd1', v.cpu_ccd1, 0); set('ccd2', v.cpu_ccd2, 0);
+  set('radRpm', v.fan_rad, 0); set('dtAir', v.dt_water_air, 1);
+  set('dtLoop', diff(v.water_warm, v.water_cold), 1);
+  setDtBar(diff(v.water_warm, v.water_cold));
+  const dr = diff(v.water_cold, v.room);
+  tweenEl($('dtRoom'), dr, 1, fmtSigned);
+  if (!stale) applyThresholds(v);
+  set('flow', v.flow, 1); setFlow(stale ? null : v.flow); setRotors(stale ? null : v); set('pump', v.pump_rpm, 0); set('fan1', v.fan_1, 0); set('fan2', v.fan_2, 0);
+
+  // Ampinel
+  set('ampTotal', v.amp_total_w, 0);
+  txt('ampT', [v.amp_in_t, v.amp_out_t, v.amp_hotspot_t].map(x => fmt(x, 0)).join(' / '));
+  const alarm = num(v.amp_alarm);
+  $('ampCard').classList.toggle('alarm', !!alarm);
+  txt('ampAlarm', alarm ? ' · ALARM ' + fmt(alarm, 0) : '');
+  const pa = Array.isArray(v.amp_pins_a) ? v.amp_pins_a : [], pw = Array.isArray(v.amp_pins_w) ? v.amp_pins_w : [];
+  let anyHot = false;
+  for (let i = 0; i < 6; i++) {
+    const a = num(pa[i]);
+    tweenEl(pinEls[i].a, a, 2);
+    tweenEl(pinEls[i].w, num(pw[i]), 1);
+    barTo(pinEls[i].fill, 'Y', a === null ? 0 : Math.min(a / AMP_SCALE, 1));
+    const hot = a !== null && a >= AMP_LIMIT;
+    pinEls[i].fill.style.background = hot ? 'var(--orange)' : 'var(--cyan)';
+    pinEls[i].el.classList.toggle('hot', hot);
+    if (hot && !pinEls[i].hot)   // beim Überschreiten einmal kurz zweimal aufblinken
+      pinEls[i].fill.animate([{ opacity: .85 }, { opacity: .25 }, { opacity: 1 }, { opacity: .25 }, { opacity: 1 }, { opacity: .85 }], { duration: 1200, easing: 'ease-in-out' });
+    pinEls[i].hot = hot; if (hot) anyHot = true;
+  }
+  $('ampCard').classList.toggle('hot', anyHot);
+
+  // Verlauf
+  pushSparks(j.ts, stale ? null : v);
+}
+
+// Simulationsmodus (nur Testseite): test.html?sim=demo | sim=amp | sim=alarm | sim=game | sim=limits | sim=temps | sim=stale | sim=pc2 | sim=pc2off | sim=loop | sim=tight
+const SIM = new URLSearchParams(location.search).get('sim');
+if (SIM) { const t = document.createElement('div'); t.className = 'simtag mono'; t.textContent = 'SIM: ' + SIM; $('root').appendChild(t); }
+// Demo-Datensatz mit erfundenen Werten: laeuft ohne Hilfsdienst und ohne HWiNFO (test.html?sim=demo, auch per Doppelklick geoeffnet).
+// Die anderen Simulationen nutzen ihn als Grundlage, wenn der Hilfsdienst nicht erreichbar ist.
+function demoData() {
+  const t = Date.now(), w = (sec, a, m) => m + a * Math.sin(t / 1000 / sec);
+  const load = w(9, 6, 88), cold = w(40, 0.4, 29.5), dt = w(20, 0.4, 5.2), pin = [6.2, 6.0, 6.4, 6.1, 6.2, 5.9].map((x, i) => x + 0.15 * Math.sin(t / 3000 + i));
+  const v = {
+    water_cold: cold, water_warm: cold + dt, room: 21.5, dt_water_air: cold - 21.5, flow: w(15, 2, 96), pump_rpm: w(12, 15, 4650),
+    fan_rad: w(18, 10, 520), fan_1: w(14, 15, 780), fan_2: w(16, 10, 610),
+    amp_pins_a: pin, amp_pins_w: pin.map(a => a * 12.05), amp_total_w: pin.reduce((s, a) => s + a * 12.05, 0),
+    amp_in_t: 41, amp_out_t: 43, amp_hotspot_t: 52, amp_alarm: 0,
+    cpu_load: w(7, 8, 34), cpu_threads: Array.from({ length: 32 }, (_, i) => Math.max(0, 28 + 26 * Math.sin(i * 1.7 + t / 4000))),
+    cpu_clocks: Array.from({ length: 16 }, (_, i) => 5000 + 25 * (i % 6)), cpu_temp: w(11, 3, 64), cpu_ccd1: w(11, 3, 62), cpu_ccd2: w(13, 2, 55),
+    cpu_power: w(8, 9, 112), cpu_soc_v: 1.2, cpu_ppt_pct: w(8, 5, 56), cpu_tdc_pct: w(9, 4, 41), cpu_edc_pct: w(10, 5, 63), cpu_htc: 0,
+    dram_read: w(6, 4, 22), dram_write: w(7, 2, 11),
+    gpu_temp: w(22, 1, 48), gpu_memj: w(25, 1, 58), gpu_hotspot: w(20, 1.5, 59), gpu_clock: w(10, 25, 2700), gpu_mem_clock: 1750, gpu_power: w(8, 18, 455),
+    gpu_load: load, gpu_video: w(9, 2, 6), gpu_mem_usage: 61, gpu_mem_alloc: 9994, gpu_mem_avail: 6390, gpu_tdp_pct: w(8, 3, 86),
+    gpu_lim_power: 0, gpu_lim_thermal: 0, gpu_lim_relvolt: 1, gpu_lim_maxvolt: 0, gpu_lim_util: 0,
+    ram_used: 23552, ram_avail: 41984, ram_load: 36, c_read: w(3, 9, 12), c_write: w(4, 3, 4), d_read: w(5, 60, 140), d_write: w(6, 1, 1.4),
+    net10_dl: w(5, 9000, 24000), net10_ul: w(6, 500, 900), net25_dl: w(4, 700, 1500), net25_ul: w(5, 100, 260)
+  };
+  return { ts: t, hwinfo: { state: 'ok', msg: '', lastOk: t, count: 100 }, v,
+    fps: { proc: 'DemoGame.exe', value: w(2.5, 7, 142), avg: 138, low1: 104, low01: 81, src: 'sim', win: 60, warm: false, span: 60 }, fpsIgnore: null,
+    ping: [{ name: 'gateway', ms: 0.5 }, { name: 'wan', ms: 8.4 }],
+    drives: [{ drive: 'C:', freeGB: 412, totalGB: 1000 }, { drive: 'D:', freeGB: 1280, totalGB: 2000 }], display: { hz: 165, w: 2560, h: 1440 },
+    pc2: { online: true, ageMs: 800, data: { cpuLoad: w(8, 6, 18), cpuTemp: w(12, 2, 49), gpuLoad: w(9, 5, 27), gpuTemp: 46, vramUsedMB: 2150, vramTotalMB: 8192, vramPct: 26,
+      nvenc: w(10, 3, 22), ramUsedGB: 11.2, ramTotalGB: 32, ramPct: 35, lan: { rxBps: 4.1e5, txBps: 9.5e5 }, x10g: { rxBps: 2.8e6, txBps: 3.2e5 } } } };
+}
+if (SIM) {
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (url, opt) => {
+    if (url !== '/api/panel') return realFetch(url, opt);
+    if (SIM !== 'demo') { try { const r = await realFetch(url, opt); if (r.ok) return r; } catch (e) { } }
+    return new Response(JSON.stringify(demoData()));
+  };
+}
+function applySim(j) {
+  if (!SIM) return j;
+  const v = j.v || (j.v = {});
+  if (SIM === 'amp' || SIM === 'alarm') {
+    const pa = (Array.isArray(v.amp_pins_a) ? v.amp_pins_a : [0, 0, 0, 0, 0, 0]).slice();
+    const pw = (Array.isArray(v.amp_pins_w) ? v.amp_pins_w : [0, 0, 0, 0, 0, 0]).slice();
+    pa[2] = 9.4; pw[2] = 9.4 * 12.1; pa[4] = 8.1; pw[4] = 8.1 * 12.1;   // Pin 3 ueber Grenze, Pin 5 nur in Regelung (unmarkiert)
+    v.amp_pins_a = pa; v.amp_pins_w = pw;
+  }
+  if (SIM === 'alarm') v.amp_alarm = 1;
+  if (SIM === 'stale' && (Date.now() % 12000) < 6000) {   // alle 6 s: HWiNFO-Daten veraltet / wieder ok
+    j.hwinfo.state = 'stopped'; j.hwinfo.msg = 'SIM: HWiNFO-REST-Server gestoppt';
+  }
+  if (SIM === 'temps') {   // alle 6 s: normal → Warnung → kritisch
+    const ph = Math.floor(Date.now() / 6000) % 3;
+    if (ph > 0) {
+      const w = ph === 1;
+      Object.assign(v, { cpu_temp: w ? 87 : 94, cpu_ccd1: w ? 86 : 93, cpu_ccd2: w ? 80 : 88, gpu_temp: w ? 78 : 87,
+        gpu_hotspot: w ? 88 : 97, gpu_memj: w ? 82 : 90, water_warm: w ? 42 : 49, flow: w ? 52 : 24, pump_rpm: w ? 4100 : 2800 });
+    }
+  }
+  if (SIM === 'loop') {   // 60-s-Zyklus: 0–15 s aufheizen, 15–35 s Last, 35–52 s abkühlen, 52–60 s Leerlauf mit negativem ΔT (Fühlerversatz)
+    const t = (Date.now() % 60000) / 1000;
+    let d;
+    if (t < 15) d = 0.9 + (7.4 - 0.9) * (t / 15);
+    else if (t < 35) d = 7.4 + 0.3 * Math.sin(t);
+    else if (t < 52) d = 7.4 - (7.4 - 0.9) * ((t - 35) / 17);
+    else d = -0.3;
+    const cold = 24.1 + 0.45 * Math.max(0, d);
+    v.water_cold = cold; v.water_warm = cold + d;
+  }
+  if (SIM === 'limits') {   // GPU unter Volllast im Power-Limit, CPU nahe PPT-Grenze, alle 8 s kurz HTC-Throttling
+    Object.assign(v, { gpu_load: 97, gpu_power: 548, gpu_tdp_pct: 96, gpu_mem_clock: 1750, gpu_lim_power: 1, gpu_lim_relvolt: 0,
+      cpu_ppt_pct: 93, cpu_tdc_pct: 61, cpu_edc_pct: 78, dram_read: 42.1, dram_write: 18.3, cpu_htc: (Date.now() % 8000) < 3000 ? 1 : 0 });
+  }
+  if (SIM === 'pc2' || SIM === 'pc2off') {   // PC2 unter wechselnder Last (Temperaturen bis kritisch); pc2off: alle 6 s offline / online
+    const t = Date.now(), s = Math.sin(t / 4000);
+    const d = { cpuLoad: 38 + 30 * s, cpuTemp: 66 + 26 * s, gpuLoad: 55 + 40 * s, gpuTemp: 64 + 21 * s,
+      vramUsedMB: 5200, vramTotalMB: 8188, vramPct: 63.5, nvenc: s > 0 ? 34 + 10 * s : 0,
+      ramUsedGB: 18.4, ramTotalGB: 31.9, ramPct: 57.7,
+      lan: { rxBps: 1.2e6 + 0.8e6 * s, txBps: 7.5e6 }, x10g: { rxBps: s > 0.3 ? 9.1e8 : 2.4e4, txBps: 3.1e5 } };
+    const off = SIM === 'pc2off' && (t % 12000) >= 6000;
+    j.pc2 = { online: !off, ageMs: off ? 6000 + (t % 6000) : 900, data: d };
+  }
+  if (SIM === 'game') {   // 30 s Spiel, 10 s Pause, Spiel wechselt von Runde zu Runde; die ersten 12 s Anlaufphase; alle 7 s ein Ruckler
+    const t = Date.now(), k = Math.floor(t / 40000), r = (t % 40000) / 1000, on = r < 30;
+    const fv = 118 + 14 * Math.sin(t / 2500), dip = (t % 7000) < 1500 ? 0.6 - 0.1 * ((t / 7000 | 0) % 3) : 1;
+    j.fps = on
+      ? { proc: k % 2 === 0 ? 'DemoGame.exe' : 'AnotherGame.exe', value: fv, avg: 112 + 2 * Math.sin(t / 9000),
+          low1: 72 * dip, low01: 38 * dip, src: 'sim', win: 60, warm: r < 12, span: r * 5 }
+      : null;
+  }
+  if (SIM === 'tight') {   // sehr gleichmäßig: Werte liegen eng, Beschriftungen müssen ausweichen
+    const t = Date.now();
+    j.fps = { proc: 'DemoGame.exe', value: 141 + 2 * Math.sin(t / 900), avg: 140, low1: 128 + Math.sin(t / 5000),
+      low01: 121 + Math.sin(t / 7000), src: 'sim', win: 60, warm: false, span: 60 };
+  }
+  return j;
+}
+
+let busy = false;
+async function poll() {
+  if (busy) return; busy = true;
+  try {
+    const r = await fetch('/api/panel', { cache: 'no-store' });
+    render(applySim(await r.json()));
+  } catch (e) {
+    $('root').classList.add('stale');
+    txt('bannerText', 'Hilfsdienst nicht erreichbar'); renderPc2(null); setFlow(null); setRotors(null); setLeds(null); pushSparks(Date.now(), null);
+  } finally { busy = false; }
+}
+poll(); setInterval(poll, 1000);
+
+// Seite neu laden, wenn index.html geändert wurde
+let etag = null;
+async function checkReload() {   // erster Abgleich sofort beim Laden, sonst kann eine schnelle Folgeänderung verpasst werden
+  try {
+    const r = await fetch('/test.html', { method: 'HEAD', cache: 'no-store' });
+    const e = r.headers.get('ETag') || r.headers.get('Last-Modified');
+    if (etag && e && e !== etag) location.reload();
+    etag = e || etag;
+  } catch (e) { }
+}
+checkReload(); setInterval(checkReload, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Build output and runtime data
+bin/
+obj/
+logs/
+webview2/
+*.bak*
+*.tmp
+*.next.html
+
+# Contains drive serial numbers and hardware details - never commit
+panel.flt.json
+sensors*.txt
+*_read*.json
+*_sdb*.json
+*.reg
+HWiNFO64.INI
+
+# Licenses / secrets
+HWiNFO64_KEY.txt
+*.key

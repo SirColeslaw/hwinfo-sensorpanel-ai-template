@@ -1,0 +1,10 @@
+# FPS ignore list: one process name per line, # starts a comment. Hot-reloaded.
+# These programs are never treated as a game. Maintain by hand or with tools\fps-ignore.ps1.
+
+explorer.exe
+dwm.exe
+msedgewebview2.exe
+steamwebhelper.exe
+obs64.exe
+
+# --- per Taste hinzugefuegt ---
